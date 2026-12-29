@@ -24,7 +24,8 @@ jobs:
           mkdir -p ~/.config/godot android/build build
           keytool -genkey -v -keystore /tmp/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
           printf "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\nexport/android/java_sdk_path = \"%s\"\nexport/android/android_sdk_path = \"%s\"\nexport/android/debug_keystore = \"/tmp/debug.keystore\"\nexport/android/debug_keystore_user = \"androiddebugkey\"\nexport/android/debug_keystore_pass = \"android\"\n" "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.8.tres
-          unzip -o ~/.local/share/godot/export_templates/4.8.stable/android_source.zip -d android/build
+          SRC_ZIP=$(find / -name "android_source.zip" 2>/dev/null | head -n 1)
+          unzip -o "$SRC_ZIP" -d android/build
           touch android/build/.gdignore
           echo "4.8.stable" > android/.build_version
           godot --headless --import || true
