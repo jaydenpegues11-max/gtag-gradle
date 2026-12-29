@@ -50,6 +50,7 @@ driver/enable_input=true
 
 
 
+
 [autoload]
 
 GlobalNet="*res://global_net.gd"

@@ -1,141 +1,167 @@
 extends Node
 
+const SB_HOST = "bdmtcrvzgxakbprfoxhn.supabase.co"
+const SB_KEY = "sb_publishable_M_ENsYYreZuZt5Gj-IYAig_SkERWvlP"
 var ws := WebSocketPeer.new()
 var my_id := ""
 var room := "PUBLIC"
 var my_color := Color.CYAN
 var peers := {}
+var v_players := {}
 var last_seen := {}
-var send_timer := 0.0
+var hb_t := 0.0
+var send_t := 0.0
 var rooms := ["PUBLIC", "MONKE1", "MONKE2", "CHROMA", "PRIVATE"]
-var room_idx := 0
+var r_idx := 0
 var btn_cd := 0.0
 var hp := 100
 var ammo := 12
-var max_ammo := 12
 var reloading := false
-var reload_timer := 0.0
+var rel_t := 0.0
 var fire_cd := 0.0
-var hud_label: Label3D
-var gun_node: Node3D
+var hud: Label3D
+var gun: Node3D
+var mic_cap: AudioEffectCapture
 
 func _ready():
 	randomize()
 	my_id = "M" + str(randi() % 900000 + 100000)
 	var cols = [Color(0,0.95,1), Color(1,0.2,0.75), Color(0.25,1,0.3), Color(1,0.85,0.1), Color(0.7,0.3,1)]
 	my_color = cols[randi() % cols.size()]
-	var url = "wss://" + "https://piesocket.com" + "/v3/1?api_key=VCXCEuvhGcBDP7XhiJJUDvR1e1D3eiVjgZ9VRiaV&notify_self=0"
-	ws.connect_to_url(url)
+	ws.connect_to_url("wss://" + SB_HOST + "/realtime/v1/websocket?apikey=" + SB_KEY + "&vsn=1.0.0")
+	_init_mic()
 	call_deferred("_setup_rig")
 
-func _setup_rig():
-	var cam = _get_cam()
-	if cam and hud_label == null:
-		hud_label = Label3D.new()
-		hud_label.position = Vector3(0, -0.22, -0.75)
-		hud_label.pixel_size = 0.00085
-		hud_label.modulate = Color(0.3, 1.0, 0.85)
-		cam.add_child(hud_label)
-	var rh = _get_ctrl("right")
-	if rh and gun_node == null:
-		gun_node = _build_gun_mesh()
-		rh.add_child(gun_node)
+func _init_mic():
+	var b = AudioServer.bus_count
+	AudioServer.add_bus(b)
+	AudioServer.set_bus_mute(b, true)
+	mic_cap = AudioEffectCapture.new()
+	mic_cap.buffer_length = 0.2
+	AudioServer.add_bus_effect(b, mic_cap)
+	var mp := AudioStreamPlayer.new()
+	mp.stream = AudioStreamMicrophone.new()
+	mp.bus = AudioServer.get_bus_name(b)
+	add_child(mp)
+	mp.play()
 
-func _build_gun_mesh() -> Node3D:
+func _setup_rig():
+	var cam = _cam()
+	if cam and hud == null:
+		hud = Label3D.new()
+		hud.position = Vector3(0, -0.22, -0.75)
+		hud.pixel_size = 0.00085
+		hud.modulate = Color(0.3, 1.0, 0.85)
+		cam.add_child(hud)
+	var rh = _ctrl("right")
+	if rh and gun == null:
+		gun = _gun_mesh()
+		rh.add_child(gun)
+
+func _gun_mesh() -> Node3D:
 	var g := Node3D.new()
 	var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.12, 0.14, 0.18)
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0, 0.95, 1); gm.emission_enabled = true; gm.emission = Color(0, 0.95, 1)
-	var barrel := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.045, 0.055, 0.24); barrel.mesh = bm; barrel.position = Vector3(0, 0.02, -0.1); barrel.material_override = dm; g.add_child(barrel)
-	var grip := MeshInstance3D.new(); var grm := BoxMesh.new(); grm.size = Vector3(0.04, 0.11, 0.045); grip.mesh = grm; grip.position = Vector3(0, -0.04, 0); grip.rotation_degrees = Vector3(18, 0, 0); grip.material_override = dm; g.add_child(grip)
-	var tip := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(0.05, 0.06, 0.03); tip.mesh = tm; tip.position = Vector3(0, 0.02, -0.22); tip.material_override = gm; g.add_child(tip)
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.045, 0.055, 0.24); b.mesh = bm; b.position = Vector3(0, 0.02, -0.1); b.material_override = dm; g.add_child(b)
+	var gr := MeshInstance3D.new(); var grm := BoxMesh.new(); grm.size = Vector3(0.04, 0.11, 0.045); gr.mesh = grm; gr.position = Vector3(0, -0.04, 0); gr.rotation_degrees = Vector3(18, 0, 0); gr.material_override = dm; g.add_child(gr)
+	var tp := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(0.05, 0.06, 0.03); tp.mesh = tm; tp.position = Vector3(0, 0.02, -0.22); tp.material_override = gm; g.add_child(tp)
 	return g
 
+var joined_topic := ""
 func _process(delta):
 	ws.poll()
-	btn_cd = max(0.0, btn_cd - delta)
-	fire_cd = max(0.0, fire_cd - delta)
-	if hud_label == null or gun_node == null: _setup_rig()
+	btn_cd = max(0.0, btn_cd - delta); fire_cd = max(0.0, fire_cd - delta)
+	if hud == null or gun == null: _setup_rig()
 	if reloading:
-		reload_timer -= delta
-		if reload_timer <= 0.0:
-			reloading = false; ammo = max_ammo
+		rel_t -= delta
+		if rel_t <= 0.0: reloading = false; ammo = 12
 	var st = ws.get_ready_state()
-	if hud_label:
-		var net_s = "ONLINE" if st == WebSocketPeer.STATE_OPEN else "CONNECTING..."
-		var ammo_s = "RELOADING..." if reloading else (str(ammo) + "/" + str(max_ammo))
-		hud_label.text = "HP: " + str(hp) + "/100  |  AMMO: " + ammo_s + "\nROOM: " + room + " (" + net_s + " | " + str(peers.size() + 1) + "P)  [X] ROOM  [A] RELOAD"
-	var lh = _get_ctrl("left")
+	if hud:
+		var ns = "ONLINE (VC)" if st == WebSocketPeer.STATE_OPEN else "CONNECTING..."
+		var as_txt = "RELOAD..." if reloading else (str(ammo) + "/12")
+		hud.text = "HP: " + str(hp) + "/100 | AMMO: " + as_txt + "\nROOM: " + room + " [" + ns + " | " + str(peers.size() + 1) + "P]\n[LEFT X] ROOM   [RIGHT A] RELOAD"
+	var lh = _ctrl("left")
 	if lh and lh.is_button_pressed("ax_button") and btn_cd <= 0.0:
-		btn_cd = 0.6; room_idx = (room_idx + 1) % rooms.size(); room = rooms[room_idx]; _clear_peers()
-	var rh = _get_ctrl("right")
+		btn_cd = 0.6; r_idx = (r_idx + 1) % rooms.size(); room = rooms[r_idx]; _clear_peers()
+	var rh = _ctrl("right")
 	if rh:
-		if rh.is_button_pressed("ax_button") and not reloading and ammo < max_ammo:
-			reloading = true; reload_timer = 1.2
+		if rh.is_button_pressed("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
 		if rh.get_float("trigger") > 0.65 and fire_cd <= 0.0 and not reloading:
 			if ammo > 0:
-				fire_cd = 0.22; ammo -= 1; _fire_bullet(rh)
-				if ammo == 0: reloading = true; reload_timer = 1.2
-			else:
-				reloading = true; reload_timer = 1.2
-
+				fire_cd = 0.22; ammo -= 1; _shoot(rh)
+				if ammo == 0: reloading = true; rel_t = 1.2
+			else: reloading = true; rel_t = 1.2
 	if st == WebSocketPeer.STATE_OPEN:
+		var topic = "realtime:chroma_" + room
+		if joined_topic != topic:
+			joined_topic = topic
+			ws.send_text(JSON.stringify({"topic": topic, "event": "phx_join", "payload": {"config": {"broadcast": {"self": false}}}, "ref": "1"}))
+		hb_t += delta
+		if hb_t >= 20.0:
+			hb_t = 0.0; ws.send_text(JSON.stringify({"topic": "phoenix", "event": "heartbeat", "payload": {}, "ref": "2"}))
 		while ws.get_available_packet_count() > 0:
-			var d = JSON.parse_string(ws.get_packet().get_string_from_utf8())
-			if typeof(d) == TYPE_DICTIONARY and d.get("id", "") != my_id and d.get("room", "") == room:
-				var t = d.get("t", "pose")
-				if t == "pose": _update_peer(d)
-				elif t == "shot": _spawn_tracer(Vector3(d["o"][0], d["o"][1], d["o"][2]), Vector3(d["e"][0], d["e"][1], d["e"][2]))
-				elif t == "hit" and d.get("target", "") == my_id: _take_damage(int(d.get("dmg", 25)))
-		send_timer += delta
-		if send_timer >= 0.05:
-			send_timer = 0.0; _broadcast_pose()
+			var msg = JSON.parse_string(ws.get_packet().get_string_from_utf8())
+			if typeof(msg) == TYPE_DICTIONARY and msg.get("event", "") == "broadcast":
+				_handle_pkt(msg.get("payload", {}).get("payload", {}))
+		send_t += delta
+		if send_t >= 0.05: send_t = 0.0; _send_pose(); _send_vc()
 	var now = Time.get_ticks_msec() / 1000.0
 	for pid in last_seen.keys():
 		if now - last_seen[pid] > 4.0: _remove_peer(pid)
 
-func _fire_bullet(rh: Node3D):
-	var orig = rh.global_position + (-rh.global_transform.basis.z * 0.25)
-	var dir = -rh.global_transform.basis.z.normalized()
-	var end_pos = orig + dir * 35.0
-	var hit_id = ""
-	var best_d = 35.0
+func _bcast(d: Dictionary):
+	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN and joined_topic != "":
+		ws.send_text(JSON.stringify({"topic": joined_topic, "event": "broadcast", "payload": {"type": "broadcast", "event": "g", "payload": d}, "ref": "3"}))
+
+func _handle_pkt(d: Dictionary):
+	var pid = str(d.get("id", "")); if pid == "" or pid == my_id: return
+	var t = d.get("t", "")
+	if t == "p": _update_peer(d)
+	elif t == "s": _tracer(Vector3(d["o"][0], d["o"][1], d["o"][2]), Vector3(d["e"][0], d["e"][1], d["e"][2]))
+	elif t == "h" and d.get("to", "") == my_id:
+		hp = max(0, hp - int(d.get("d", 25)))
+		if hp <= 0:
+			hp = 100; ammo = 12; reloading = false
+			var pl = get_tree().current_scene.find_child("VRPlayer", true, false)
+			if pl: pl.global_position = Vector3(0, 0.2, 0)
+	elif t == "v" and v_players.has(pid):
+		var raw = Marshalls.base64_to_raw(d.get("b", ""))
+		var pb: AudioStreamGeneratorPlayback = v_players[pid].get_stream_playback()
+		if pb:
+			for i in range(raw.size()):
+				if pb.can_push_buffer(1): var v = (float(raw[i]) / 127.5) - 1.0; pb.push_frame(Vector2(v, v))
+
+func _send_vc():
+	if mic_cap == null or mic_cap.get_frames_available() < 512: return
+	var buf = mic_cap.get_buffer(512); var pcm = PackedByteArray(); pcm.resize(512); var loud = false
+	for i in range(512):
+		var v = clamp((buf[i].x + buf[i].y) * 0.5, -1.0, 1.0)
+		if abs(v) > 0.015: loud = true
+		pcm[i] = int((v + 1.0) * 127.5)
+	if loud: _bcast({"t": "v", "id": my_id, "b": Marshalls.raw_to_base64(pcm)})
+
+func _shoot(rh: Node3D):
+	var o = rh.global_position + (-rh.global_transform.basis.z * 0.25); var dir = -rh.global_transform.basis.z.normalized()
+	var ep = o + dir * 35.0; var hid = ""; var bd = 35.0
 	for pid in peers.keys():
-		var p_pos = peers[pid]["body"].global_position + Vector3(0, 0.65, 0)
-		var to_p = p_pos - orig
-		var proj = to_p.dot(dir)
-		if proj > 0.0 and proj < best_d:
-			var perp = (orig + dir * proj).distance_to(p_pos)
-			if perp < 0.45:
-				best_d = proj; end_pos = orig + dir * proj; hit_id = pid
-	_spawn_tracer(orig, end_pos)
-	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
-		ws.send_text(JSON.stringify({"t": "shot", "id": my_id, "room": room, "o": [orig.x, orig.y, orig.z], "e": [end_pos.x, end_pos.y, end_pos.z]}))
-		if hit_id != "":
-			ws.send_text(JSON.stringify({"t": "hit", "id": my_id, "room": room, "target": hit_id, "dmg": 25}))
+		var pp = peers[pid]["body"].global_position + Vector3(0, 0.65, 0); var proj = (pp - o).dot(dir)
+		if proj > 0.0 and proj < bd and (o + dir * proj).distance_to(pp) < 0.45:
+			bd = proj; ep = o + dir * proj; hid = pid
+	_tracer(o, ep); _bcast({"t": "s", "id": my_id, "o": [o.x, o.y, o.z], "e": [ep.x, ep.y, ep.z]})
+	if hid != "": _bcast({"t": "h", "id": my_id, "to": hid, "d": 25})
 
-func _take_damage(dmg: int):
-	hp = max(0, hp - dmg)
-	if hp <= 0:
-		hp = 100; ammo = max_ammo; reloading = false
-		var player = get_tree().current_scene.find_child("VRPlayer", true, false)
-		if player: player.global_position = Vector3(0, 0.2, 0)
-
-func _spawn_tracer(a: Vector3, b: Vector3):
+func _tracer(a: Vector3, b: Vector3):
 	var s = get_tree().current_scene; if s == null: return
-	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); var dist = a.distance_to(b)
-	bm.size = Vector3(0.02, 0.02, max(0.05, dist)); mi.mesh = bm
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.9, 0.1); m.emission_enabled = true; m.emission = Color(1, 0.75, 0.0)
-	mi.material_override = m; s.add_child(mi)
-	mi.global_position = a.lerp(b, 0.5); mi.look_at(b, Vector3.UP)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.02, 0.02, max(0.05, a.distance_to(b))); mi.mesh = bm
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.9, 0.1); m.emission_enabled = true; m.emission = Color(1, 0.75, 0)
+	mi.material_override = m; s.add_child(mi); mi.global_position = a.lerp(b, 0.5); mi.look_at(b, Vector3.UP)
 	get_tree().create_timer(0.12).timeout.connect(mi.queue_free)
 
-func _broadcast_pose():
-	var cam = _get_cam(); if cam == null: return
-	var hp_v = cam.global_position; var hy = cam.global_rotation.y
-	var lh = _get_ctrl("left"); var rh = _get_ctrl("right")
-	var lp = lh.global_position if lh else hp_v + Vector3(-0.25, -0.35, -0.2)
-	var rp = rh.global_position if rh else hp_v + Vector3(0.25, -0.35, -0.2)
-	ws.send_text(JSON.stringify({"t": "pose", "id": my_id, "room": room, "c": my_color.to_html(), "h": [hp_v.x, hp_v.y, hp_v.z, hy], "l": [lp.x, lp.y, lp.z], "r": [rp.x, rp.y, rp.z]}))
+func _send_pose():
+	var c = _cam(); if c == null: return
+	var hp_v = c.global_position; var lh = _ctrl("left"); var rh = _ctrl("right")
+	var lp = lh.global_position if lh else hp_v + Vector3(-0.25, -0.35, -0.2); var rp = rh.global_position if rh else hp_v + Vector3(0.25, -0.35, -0.2)
+	_bcast({"t": "p", "id": my_id, "c": my_color.to_html(), "h": [hp_v.x, hp_v.y, hp_v.z, c.global_rotation.y], "l": [lp.x, lp.y, lp.z], "r": [rp.x, rp.y, rp.z]})
 
 func _update_peer(d: Dictionary):
 	var pid: String = d["id"]; last_seen[pid] = Time.get_ticks_msec() / 1000.0
@@ -143,9 +169,11 @@ func _update_peer(d: Dictionary):
 		var w = get_tree().current_scene.find_child("World", true, false); var col = Color.html(d.get("c", "00ffff"))
 		var root := Node3D.new(); var body = w.monkey(Vector3.ZERO, col) if (w and w.has_method("monkey")) else Node3D.new()
 		var lh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new(); var rh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new()
-		var gun = _build_gun_mesh(); rh.add_child(gun)
+		rh.add_child(_gun_mesh())
 		var tag := Label3D.new(); tag.text = pid; tag.position = Vector3(0, 1.45, 0); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.pixel_size = 0.0025
-		body.add_child(tag); root.add_child(body); root.add_child(lh); root.add_child(rh); get_tree().current_scene.add_child(root)
+		var vp := AudioStreamPlayer3D.new(); var g := AudioStreamGenerator.new(); g.mix_rate = 16000; g.buffer_length = 0.3; vp.stream = g; vp.max_distance = 25.0
+		body.add_child(tag); body.add_child(vp); vp.play(); v_players[pid] = vp
+		root.add_child(body); root.add_child(lh); root.add_child(rh); get_tree().current_scene.add_child(root)
 		peers[pid] = {"root": root, "body": body, "lh": lh, "rh": rh}
 	var p = peers[pid]; var h = d["h"]; var l = d["l"]; var r = d["r"]
 	p["body"].global_position = Vector3(h[0], h[1] - 0.75, h[2]); p["body"].rotation.y = h[3] + PI
@@ -153,16 +181,16 @@ func _update_peer(d: Dictionary):
 
 func _remove_peer(pid: String):
 	if peers.has(pid): peers[pid]["root"].queue_free(); peers.erase(pid)
-	last_seen.erase(pid)
+	v_players.erase(pid); last_seen.erase(pid)
 
 func _clear_peers():
 	for pid in peers.keys(): peers[pid]["root"].queue_free()
-	peers.clear(); last_seen.clear()
+	peers.clear(); v_players.clear(); last_seen.clear()
 
-func _get_cam() -> Node3D:
+func _cam() -> Node3D:
 	var s = get_tree().current_scene; return s.find_child("*Camera*", true, false) if s else null
 
-func _get_ctrl(side: String) -> Node3D:
+func _ctrl(side: String) -> Node3D:
 	var s = get_tree().current_scene; if s == null: return null
 	for n in s.find_children("*", "XRController3D", true, false):
 		if side in n.name.to_lower(): return n
