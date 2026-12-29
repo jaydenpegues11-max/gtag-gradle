@@ -51,4 +51,3 @@ driver/enable_input=true
 
 [autoload]
 
-FangameWorld="*res://fangame/world.gd"
