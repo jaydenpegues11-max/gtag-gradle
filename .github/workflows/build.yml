@@ -12,13 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup SDK and Keystore
         run: |
+          apt-get update && apt-get install -y fontconfig || true
           mkdir -p ~/.local/share/godot/export_templates/4.8.stable ~/.config/godot
           cp -r /root/.local/share/godot/export_templates/*/* ~/.local/share/godot/export_templates/4.8.stable/ || true
           SDK_MGR=$(find / -name sdkmanager 2>/dev/null | head -n 1)
           SDK_PATH=$(dirname $(dirname $(dirname "$SDK_MGR")))
-          echo "Using SDK_MGR=$SDK_MGR and SDK_PATH=$SDK_PATH"
           yes | "$SDK_MGR" --sdk_root="$SDK_PATH" --licenses >/dev/null 2>&1 || true
-          "$SDK_MGR" --sdk_root="$SDK_PATH" "build-tools;36.1.0" "platforms;android-36"
+          "$SDK_MGR" --sdk_root="$SDK_PATH" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
           keytool -genkey -v -keystore /tmp/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
           JAVA_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
           printf "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\nexport/android/java_sdk_path = \"%s\"\nexport/android/android_sdk_path = \"%s\"\nexport/android/debug_keystore = \"/tmp/debug.keystore\"\nexport/android/debug_keystore_user = \"androiddebugkey\"\nexport/android/debug_keystore_pass = \"android\"\n" "$JAVA_PATH" "$SDK_PATH" > ~/.config/godot/editor_settings-4.8.tres
