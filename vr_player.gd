@@ -223,3 +223,9 @@ func _physics_process(delta: float):
 		vel = Vector3.ZERO
 		reset_hands()
 	draw_body()
+
+func _climb_fix():
+	if velocity.length() > 8.5: velocity = velocity.normalized() * 8.5
+	for p in ["left_touching","right_touching","l_touch","r_touch","left_grounded","right_grounded"]:
+		if get(p) == true and velocity.y < 0.0:
+			velocity.y *= 0.12; velocity.x *= 0.85; velocity.z *= 0.85; break

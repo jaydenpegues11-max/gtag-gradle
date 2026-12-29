@@ -50,8 +50,11 @@ shaders/enabled=true
 
 
 
+
 [audio]
 driver/enable_input=true
 
 [autoload]
 GlobalNet="*res://global_net.gd"
+AudioFX="*res://audio_fx.gd"
+CaveMining="*res://cave_mining.gd"
