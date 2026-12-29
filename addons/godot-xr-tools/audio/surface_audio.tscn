@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c4t2boalpduwp"]
+
+[ext_resource type="Script" uid="uid://cgy8f5yx1hjey" path="res://addons/godot-xr-tools/audio/surface_audio.gd" id="1"]
+
+[node name="SurfaceAudio" type="Node" unique_id=1296585355]
+script = ExtResource("1")

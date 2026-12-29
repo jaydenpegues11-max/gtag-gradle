@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cvokcudrffkgc"]
+
+[ext_resource type="Script" uid="uid://cr6n7ax8ng72f" path="res://addons/godot-xr-tools/functions/movement_glide.gd" id="1"]
+
+[node name="MovementGlide" type="Node" unique_id=1117223554 groups=["movement_providers"]]
+script = ExtResource("1")

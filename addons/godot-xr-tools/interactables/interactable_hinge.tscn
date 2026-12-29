@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cuylpu70f8gop"]
+
+[ext_resource type="Script" uid="uid://cf2u8x1akf8bo" path="res://addons/godot-xr-tools/interactables/interactable_hinge.gd" id="1"]
+
+[node name="InteractableHinge" type="Node3D" unique_id=609450755]
+script = ExtResource("1")

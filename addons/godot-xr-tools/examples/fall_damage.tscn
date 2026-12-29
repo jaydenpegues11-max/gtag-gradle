@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://d2yejwiwab3wv"]
+
+[ext_resource type="Script" uid="uid://bngviyyltc54y" path="res://addons/godot-xr-tools/examples/fall_damage.gd" id="1"]
+
+[node name="FallDamage" type="Node" unique_id=357486328 groups=["movement_providers"]]
+script = ExtResource("1")

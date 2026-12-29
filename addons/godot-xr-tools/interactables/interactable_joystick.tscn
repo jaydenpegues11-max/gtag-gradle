@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://e3hgt87uvqy4"]
+
+[ext_resource type="Script" uid="uid://dgtki2hni4sdi" path="res://addons/godot-xr-tools/interactables/interactable_joystick.gd" id="1"]
+
+[node name="InteractableJoystick" type="Node3D" unique_id=1832607101]
+script = ExtResource("1")

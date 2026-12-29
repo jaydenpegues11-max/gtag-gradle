@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ccyotf05n4ufv"]
+
+[ext_resource type="Script" uid="uid://b0pfsf6rhl20d" path="res://addons/godot-xr-tools/objects/keyboard/virtual_key.gd" id="1"]
+
+[node name="VirtualKey" type="Button" unique_id=1442060364]
+offset_right = 30.0
+offset_bottom = 25.0
+focus_mode = 0
+script = ExtResource("1")

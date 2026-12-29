@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c2q5phg8w08o"]
+
+[ext_resource type="Script" uid="uid://cavn5hgle6nmq" path="res://addons/godot-xr-tools/functions/movement_jump.gd" id="1"]
+
+[node name="MovementJump" type="Node" unique_id=1449295376 groups=["movement_providers"]]
+script = ExtResource("1")

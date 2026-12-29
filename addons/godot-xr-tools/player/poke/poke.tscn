@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://diriu77gup52"]
+
+[ext_resource type="Script" uid="uid://blqskyukys5kg" path="res://addons/godot-xr-tools/player/poke/poke.gd" id="1"]
+[ext_resource type="Script" uid="uid://lxop8hxaebja" path="res://addons/godot-xr-tools/player/poke/poke_body.gd" id="2"]
+
+[sub_resource type="SphereShape3D" id="1"]
+resource_local_to_scene = true
+radius = 0.005
+
+[sub_resource type="SphereMesh" id="2"]
+resource_local_to_scene = true
+radius = 0.005
+height = 0.01
+radial_segments = 32
+rings = 16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0m6vj"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.8, 0.8, 1, 0.5)
+
+[node name="Poke" type="Node3D" unique_id=220896994]
+script = ExtResource("1")
+
+[node name="PokeBody" type="RigidBody3D" parent="." unique_id=577561697]
+top_level = true
+collision_layer = 131072
+collision_mask = 65535
+gravity_scale = 0.0
+custom_integrator = true
+contact_monitor = true
+max_contacts_reported = 1
+script = ExtResource("2")
+teleport_distance = 0.1
+
+[node name="CollisionShape" type="CollisionShape3D" parent="PokeBody" unique_id=1168559830]
+shape = SubResource("1")
+
+[node name="MeshInstance" type="MeshInstance3D" parent="PokeBody" unique_id=1403890103]
+mesh = SubResource("2")
+surface_material_override/0 = SubResource("StandardMaterial3D_0m6vj")
+
+[connection signal="body_entered" from="PokeBody" to="." method="_on_PokeBody_body_entered"]
+[connection signal="body_exited" from="PokeBody" to="." method="_on_PokeBody_body_exited"]

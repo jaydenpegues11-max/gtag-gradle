@@ -1,0 +1,146 @@
+[gd_scene format=3 uid="uid://ytsxet2k47lj"]
+
+[ext_resource type="Script" uid="uid://cx1vuwfce7uch" path="res://addons/godot-xr-tools/user_settings/user_settings_ui.gd" id="1"]
+
+[node name="UserSettingsUI" type="TabContainer" unique_id=366244752]
+offset_right = 214.0
+offset_bottom = 126.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 12
+current_tab = 0
+script = ExtResource("1")
+
+[node name="Input" type="VBoxContainer" parent="." unique_id=687628790]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="SnapTurning" type="HBoxContainer" parent="Input" unique_id=124609830]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Input/SnapTurning" unique_id=1393215187]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Snap turning:"
+
+[node name="SnapTurningCB" type="CheckBox" parent="Input/SnapTurning" unique_id=33232794]
+layout_mode = 2
+
+[node name="HSeparator" type="HSeparator" parent="Input" unique_id=307758526]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Input" unique_id=22916616]
+layout_mode = 2
+alignment = 1
+
+[node name="Save" type="Button" parent="Input/Buttons" unique_id=5320874]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Apply"
+
+[node name="Reset" type="Button" parent="Input/Buttons" unique_id=563154698]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Reset"
+
+[node name="Player" type="VBoxContainer" parent="." unique_id=290366524]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="PlayerHeight" type="HBoxContainer" parent="Player" unique_id=116618322]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Player/PlayerHeight" unique_id=1264278260]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Height adjust:"
+
+[node name="PlayerHeightSlider" type="HSlider" parent="Player/PlayerHeight" unique_id=1117308369]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -1.0
+max_value = 1.0
+step = 0.1
+
+[node name="PlayerHeightCalc" type="HBoxContainer" parent="Player" unique_id=1474161470]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Player/PlayerHeightCalc" unique_id=1890086676]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+
+[node name="PlayerHeightStandard" type="Button" parent="Player/PlayerHeightCalc" unique_id=250315275]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Set to standard"
+
+[node name="HSeparator" type="HSeparator" parent="Player" unique_id=1089495008]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Player" unique_id=1381611688]
+layout_mode = 2
+alignment = 1
+
+[node name="Save" type="Button" parent="Player/Buttons" unique_id=239027496]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Apply"
+
+[node name="Reset" type="Button" parent="Player/Buttons" unique_id=1626613261]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Reset"
+
+[node name="WebXR" type="VBoxContainer" parent="." unique_id=1078753597]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 2
+
+[node name="WebXR" type="HBoxContainer" parent="WebXR" unique_id=257458156]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="WebXR/WebXR" unique_id=1882951016]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "WebXR primary:"
+
+[node name="WebXRPrimary" type="OptionButton" parent="WebXR/WebXR" unique_id=70701965]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+selected = 0
+item_count = 3
+popup/item_0/text = "Auto"
+popup/item_0/id = 0
+popup/item_1/text = "Thumbstick"
+popup/item_1/id = 1
+popup/item_2/text = "Trackpad"
+popup/item_2/id = 2
+
+[node name="HSeparator" type="HSeparator" parent="WebXR" unique_id=672810349]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="WebXR" unique_id=477269548]
+layout_mode = 2
+alignment = 1
+
+[node name="Save" type="Button" parent="WebXR/Buttons" unique_id=1287801460]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Apply"
+
+[node name="Reset" type="Button" parent="WebXR/Buttons" unique_id=628162097]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Reset"
+
+[connection signal="pressed" from="Input/SnapTurning/SnapTurningCB" to="." method="_on_SnapTurningCB_pressed"]
+[connection signal="pressed" from="Input/Buttons/Save" to="." method="_on_Save_pressed"]
+[connection signal="pressed" from="Input/Buttons/Reset" to="." method="_on_Reset_pressed"]
+[connection signal="drag_ended" from="Player/PlayerHeight/PlayerHeightSlider" to="." method="_on_PlayerHeightSlider_drag_ended"]
+[connection signal="pressed" from="Player/PlayerHeightCalc/PlayerHeightStandard" to="." method="_on_PlayerHeightStandard_pressed"]
+[connection signal="pressed" from="Player/Buttons/Save" to="." method="_on_Save_pressed"]
+[connection signal="pressed" from="Player/Buttons/Reset" to="." method="_on_Reset_pressed"]
+[connection signal="item_selected" from="WebXR/WebXR/WebXRPrimary" to="." method="_on_web_xr_primary_item_selected"]
+[connection signal="pressed" from="WebXR/Buttons/Save" to="." method="_on_Save_pressed"]
+[connection signal="pressed" from="WebXR/Buttons/Reset" to="." method="_on_Reset_pressed"]
