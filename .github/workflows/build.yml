@@ -14,7 +14,7 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: tools platform-tools build-tools;36.1.0 platforms;android-36
+          packages: cmdline-tools;latest platform-tools build-tools;36.1.0 platforms;android-36
       - uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.8.0
