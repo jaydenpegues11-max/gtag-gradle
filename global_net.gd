@@ -1,6 +1,6 @@
 extends Node
 
-const SB_HOST = "bdmtcrvzgxakbprfoxhn.supabase.co"
+const SB_ID = "bdmtcrvzgxakbprfoxhn"
 const SB_KEY = "sb_publishable_M_ENsYYreZuZt5Gj-IYAig_SkERWvlP"
 var ws := WebSocketPeer.new()
 var my_id := ""
@@ -22,13 +22,17 @@ var fire_cd := 0.0
 var hud: Label3D
 var gun: Node3D
 var mic_cap: AudioEffectCapture
+var joined_topic := ""
 
 func _ready():
 	randomize()
+	OS.request_permissions()
 	my_id = "M" + str(randi() % 900000 + 100000)
 	var cols = [Color(0,0.95,1), Color(1,0.2,0.75), Color(0.25,1,0.3), Color(1,0.85,0.1), Color(0.7,0.3,1)]
 	my_color = cols[randi() % cols.size()]
-	ws.connect_to_url("wss://" + SB_HOST + "/realtime/v1/websocket?apikey=" + SB_KEY + "&vsn=1.0.0")
+	ws.supported_protocols = PackedStringArray(["phoenix"])
+	var domain = SB_ID + ".supabase.co"
+	ws.connect_to_url("wss://" + domain + "/realtime/v1/websocket?apikey=" + SB_KEY + "&vsn=1.0.0")
 	_init_mic()
 	call_deferred("_setup_rig")
 
@@ -53,7 +57,7 @@ func _setup_rig():
 		hud.pixel_size = 0.00085
 		hud.modulate = Color(0.3, 1.0, 0.85)
 		cam.add_child(hud)
-	var rh = _ctrl("right")
+	var rh = _hand_node("right")
 	if rh and gun == null:
 		gun = _gun_mesh()
 		rh.add_child(gun)
@@ -62,12 +66,11 @@ func _gun_mesh() -> Node3D:
 	var g := Node3D.new()
 	var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.12, 0.14, 0.18)
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0, 0.95, 1); gm.emission_enabled = true; gm.emission = Color(0, 0.95, 1)
-	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.045, 0.055, 0.24); b.mesh = bm; b.position = Vector3(0, 0.02, -0.1); b.material_override = dm; g.add_child(b)
-	var gr := MeshInstance3D.new(); var grm := BoxMesh.new(); grm.size = Vector3(0.04, 0.11, 0.045); gr.mesh = grm; gr.position = Vector3(0, -0.04, 0); gr.rotation_degrees = Vector3(18, 0, 0); gr.material_override = dm; g.add_child(gr)
-	var tp := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(0.05, 0.06, 0.03); tp.mesh = tm; tp.position = Vector3(0, 0.02, -0.22); tp.material_override = gm; g.add_child(tp)
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.05, 0.06, 0.26); b.mesh = bm; b.position = Vector3(0, 0.02, -0.11); b.material_override = dm; g.add_child(b)
+	var gr := MeshInstance3D.new(); var grm := BoxMesh.new(); grm.size = Vector3(0.045, 0.12, 0.05); gr.mesh = grm; gr.position = Vector3(0, -0.04, 0); gr.rotation_degrees = Vector3(18, 0, 0); gr.material_override = dm; g.add_child(gr)
+	var tp := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(0.055, 0.065, 0.035); tp.mesh = tm; tp.position = Vector3(0, 0.02, -0.24); tp.material_override = gm; g.add_child(tp)
 	return g
 
-var joined_topic := ""
 func _process(delta):
 	ws.poll()
 	btn_cd = max(0.0, btn_cd - delta); fire_cd = max(0.0, fire_cd - delta)
@@ -77,16 +80,18 @@ func _process(delta):
 		if rel_t <= 0.0: reloading = false; ammo = 12
 	var st = ws.get_ready_state()
 	if hud:
-		var ns = "ONLINE (VC)" if st == WebSocketPeer.STATE_OPEN else "CONNECTING..."
+		var ns = "ONLINE (VC)" if st == WebSocketPeer.STATE_OPEN else ("STATE:" + str(st))
 		var as_txt = "RELOAD..." if reloading else (str(ammo) + "/12")
 		hud.text = "HP: " + str(hp) + "/100 | AMMO: " + as_txt + "\nROOM: " + room + " [" + ns + " | " + str(peers.size() + 1) + "P]\n[LEFT X] ROOM   [RIGHT A] RELOAD"
-	var lh = _ctrl("left")
-	if lh and lh.is_button_pressed("ax_button") and btn_cd <= 0.0:
+	var l_xr = XRServer.get_tracker("left_hand")
+	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
 		btn_cd = 0.6; r_idx = (r_idx + 1) % rooms.size(); room = rooms[r_idx]; _clear_peers()
-	var rh = _ctrl("right")
-	if rh:
-		if rh.is_button_pressed("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
-		if rh.get_float("trigger") > 0.65 and fire_cd <= 0.0 and not reloading:
+	var r_xr = XRServer.get_tracker("right_hand")
+	var rh = _hand_node("right")
+	if r_xr and rh:
+		if r_xr.get_input("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
+		var trig = r_xr.get_input("trigger")
+		if typeof(trig) == TYPE_FLOAT and trig > 0.65 and fire_cd <= 0.0 and not reloading:
 			if ammo > 0:
 				fire_cd = 0.22; ammo -= 1; _shoot(rh)
 				if ammo == 0: reloading = true; rel_t = 1.2
@@ -159,7 +164,7 @@ func _tracer(a: Vector3, b: Vector3):
 
 func _send_pose():
 	var c = _cam(); if c == null: return
-	var hp_v = c.global_position; var lh = _ctrl("left"); var rh = _ctrl("right")
+	var hp_v = c.global_position; var lh = _hand_node("left"); var rh = _hand_node("right")
 	var lp = lh.global_position if lh else hp_v + Vector3(-0.25, -0.35, -0.2); var rp = rh.global_position if rh else hp_v + Vector3(0.25, -0.35, -0.2)
 	_bcast({"t": "p", "id": my_id, "c": my_color.to_html(), "h": [hp_v.x, hp_v.y, hp_v.z, c.global_rotation.y], "l": [lp.x, lp.y, lp.z], "r": [rp.x, rp.y, rp.z]})
 
@@ -190,8 +195,14 @@ func _clear_peers():
 func _cam() -> Node3D:
 	var s = get_tree().current_scene; return s.find_child("*Camera*", true, false) if s else null
 
-func _ctrl(side: String) -> Node3D:
+func _hand_node(side: String) -> Node3D:
 	var s = get_tree().current_scene; if s == null: return null
-	for n in s.find_children("*", "XRController3D", true, false):
-		if side in n.name.to_lower(): return n
+	var pl = s.find_child("VRPlayer", true, false)
+	if pl:
+		for prop in [side + "_hand", side[0] + "_hand", "hand_" + side[0]]:
+			var v = pl.get(prop)
+			if v is Node3D: return v
+	for n in s.find_children("*", "Node3D", true, false):
+		var nm = n.name.to_lower()
+		if side in nm and ("hand" in nm or "ctrl" in nm or "controller" in nm): return n
 	return null
