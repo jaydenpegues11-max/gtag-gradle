@@ -44,13 +44,14 @@ textures/vram_compression/import_etc2_astc=true
 openxr/enabled=true
 shaders/enabled=true
 
+
+
+
+
+
+
 [audio]
 driver/enable_input=true
 
-
-
-
-
 [autoload]
-
 GlobalNet="*res://global_net.gd"
