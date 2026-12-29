@@ -15,7 +15,6 @@ run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.4", "Mobile")
 config/icon="res://icon.svg"
 
-[autoload]
 
 XRToolsUserSettings="*res://addons/godot-xr-tools/user_settings/user_settings.gd"
 
@@ -48,11 +47,8 @@ shaders/enabled=true
 [audio]
 driver/enable_input=true
 
-[autoload]
-ChromaMap="*res://chroma_map.gd"
+
 
 [autoload]
-NetworkManager="*res://network_manager.gd"
 
-[autoload]
-VRComputer="*res://vr_computer.gd"
+FangameWorld="*res://fangame/world.gd"
