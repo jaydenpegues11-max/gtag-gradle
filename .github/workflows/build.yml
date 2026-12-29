@@ -1,38 +1,26 @@
 name: Build Meta Quest APK
-
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
-
 jobs:
   export-android:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.8
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-
-      - name: Setup templates, keystore, and Java SDK path
+      - uses: actions/checkout@v4
+      - name: Setup SDK and Keystore
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.8.stable ~/.config/godot
           cp -r /root/.local/share/godot/export_templates/*/* ~/.local/share/godot/export_templates/4.8.stable/ || true
+          SDK_PATH="${ANDROID_HOME:-/usr/lib/android-sdk}"
+          yes | "$SDK_PATH/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK_PATH/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0"
           keytool -genkey -v -keystore /tmp/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
           JAVA_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
-          SDK_PATH="${ANDROID_HOME:-/usr/lib/android-sdk}"
-          cat << SETTINGS > ~/.config/godot/editor_settings-4.8.tres
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_PATH"
-          export/android/android_sdk_path = "$SDK_PATH"
-          export/android/debug_keystore = "/tmp/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          SETTINGS
-
-      - name: Build Meta Quest APK
+          printf "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\nexport/android/java_sdk_path = \"%s\"\nexport/android/android_sdk_path = \"%s\"\nexport/android/debug_keystore = \"/tmp/debug.keystore\"\nexport/android/debug_keystore_user = \"androiddebugkey\"\nexport/android/debug_keystore_pass = \"android\"\n" "$JAVA_PATH" "$SDK_PATH" > ~/.config/godot/editor_settings-4.8.tres
+      - name: Build APK
         run: |
           mkdir -p android/build build
           unzip -o ~/.local/share/godot/export_templates/4.8.stable/android_source.zip -d android/build
@@ -40,9 +28,7 @@ jobs:
           echo "4.8.stable" > android/.build_version
           godot --headless --import || true
           godot --headless --export-debug "Android" build/gtagtest.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: gtagtest-quest-apk
           path: build/gtagtest.apk
