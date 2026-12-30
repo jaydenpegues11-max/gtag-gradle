@@ -99,9 +99,9 @@ func _process(delta):
 	var st = ws.get_ready_state(); var cm = get_node_or_null("/root/CaveMining")
 	var g_txt = str(cm.gold) + "G" if cm else "0G"
 	if hud:
-		hud.text = "HP: " + str(hp) + " | AMMO: " + ("RELOAD" if reloading else str(ammo)) + " | " + g_txt + "\nROOM: " + room + " [" + ("ONLINE" if st == 1 else "CONN") + " | " + str(peers.size()+1) + "P] PVP:" + ("ON" if pvp_on else "OFF")
+		hud.text = "HP: " + str(hp) + " | AMMO: " + ("RELOAD" if reloading else str(ammo)) | ОШИБКА: 0x00" + "\nROOM: " + room + " [" + ("ONLINE" if st == 1 else "CONN") + " | " + str(peers.size()+1) + "P] PVP:" + ("ON" if pvp_on else "OFF")
 	if comp_lbl:
-		comp_lbl.text = "=== CHROMA MONKEYS COMPUTER ===\nROOM: " + room + "  |  PLAYERS: " + str(peers.size() + 1) + "\nPVP: " + ("ON" if pvp_on else "OFF") + "  |  GOLD: " + g_txt + "\nTOUCH KEYS WITH HAND ([PUBLIC] TO JOIN)"
+		comp_lbl.text = "=== ТЕРМИНАЛ_ГНИЛИ_0xDEAD ===\nROOM: " + room + "  |  PLAYERS: " + str(peers.size() + 1) + "\nPVP: " + ("ON" if pvp_on else "OFF") + "  |  КОД: ПОВРЕЖДЕН" + "\nНАЖМИ КЛАВИШУ РУКОЙ ([PUBLIC] = ОБЩИЙ)"
 	var l_xr = XRServer.get_tracker("left_hand")
 	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
 		btn_cd = 0.6; _switch_room("PUBLIC" if room != "PUBLIC" else "MONKE1")
@@ -211,7 +211,7 @@ func _update_peer(d: Dictionary):
 	p["body"].global_position = Vector3(h[0], h[1] - 0.75, h[2]); p["body"].rotation.y = h[3] + PI
 	var lp = Vector3(l[0], l[1], l[2]); var rp = Vector3(r[0], r[1], r[2])
 	p["lh"].global_position = lp; p["rh"].global_position = rp
-	var sh_l = p["body"].to_global(Vector3(-0.24, 0.78, 0)); var sh_r = p["body"].to_global(Vector3(0.24, 0.78, 0))
+	var sh_l = p["body"].to_global(Vector3(-0.24, 0.74, 0)); var sh_r = p["body"].to_global(Vector3(0.24, 0.74, 0))
 	_update_arm(p["la"], sh_l, lp); _update_arm(p["ra"], sh_r, rp)
 
 func _cam() -> Node3D:
