@@ -8,7 +8,19 @@ var peers := {}; var v_players := {}; var last_seen := {}
 var hb_t := 0.0; var send_t := 0.0; var btn_cd := 0.0
 var hp := 100; var ammo := 12; var reloading := false; var rel_t := 0.0; var fire_cd := 0.0
 var gun_dmg := 25; var pvp_on := true
-var hud: Label3D; var fl_node: SpotLight3D; var fl_on := true; var gun: Node3D; var comp_lbl: Label3D
+var hud: Label3D;
+var local_body: Node3D
+func _sync_local_gorilla(s: Node, cam: Node3D):
+	if local_body == null:
+		var w = s.find_child("World", true, false)
+		if w and w.has_method("monkey"):
+			local_body = w.monkey(Vector3.ZERO, my_color, 0)
+			for mi in local_body.find_children("*", "MeshInstance3D", true, false):
+				if mi.get_aabb().end.y > 0.78: mi.visible = false
+	if local_body and cam:
+		local_body.global_position = Vector3(cam.global_position.x, cam.global_position.y - 0.78, cam.global_position.z)
+		local_body.rotation.y = cam.global_rotation.y + PI
+ var fl_node: SpotLight3D; var fl_on := true; var gun: Node3D; var comp_lbl: Label3D
 var mic_cap: AudioEffectCapture; var joined_topic := ""; var mic_ok := false
 var keys := []
 
@@ -24,7 +36,7 @@ func _ready():
 func _init_mic():
 	if mic_ok: return
 	mic_ok = true
-	var b = AudioServer.bus_count; AudioServer.add_bus(b); AudioServer.set_bus_mute(b, true)
+	var b = AudioServer.bus_count; AudioServer.add_bus(b); AudioServer.set_bus_volume_db(b, -80.0)
 	mic_cap = AudioEffectCapture.new(); mic_cap.buffer_length = 0.2; AudioServer.add_bus_effect(b, mic_cap)
 	var mp := AudioStreamPlayer.new(); mp.stream = AudioStreamMicrophone.new(); mp.bus = AudioServer.get_bus_name(b); add_child(mp); mp.play()
 
@@ -76,6 +88,7 @@ func _damage_local(dmg: int):
 func _process(delta):
 	ws.poll(); btn_cd = max(0.0, btn_cd - delta); fire_cd = max(0.0, fire_cd - delta)
 	var s = get_tree().current_scene; var cam = _cam()
+	if s and cam: _sync_local_gorilla(s, cam)
 	if s and cam and hud == null:
 		hud = Label3D.new(); hud.position = Vector3(0, -0.22, -0.75); hud.pixel_size = 0.0008; hud.modulate = Color(1.0, 0.2, 0.2); cam.add_child(hud)
 	pass
@@ -106,9 +119,6 @@ func _process(delta):
 	var l_xr = XRServer.get_tracker("left_hand")
 	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
 		btn_cd = 0.5; fl_on = not fl_on
-	var r_xr = XRServer.get_tracker("right_hand")
-	if false:
-		if r_xr.get_input("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
 		var trig = r_xr.get_input("trigger")
 		if typeof(trig) == TYPE_FLOAT and trig > 0.65 and fire_cd <= 0.0 and not reloading:
 			if ammo > 0:
