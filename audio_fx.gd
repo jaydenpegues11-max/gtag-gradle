@@ -12,24 +12,17 @@ var l_touch := false; var r_touch := false; var slap_cd := 0.0
 func _ready():
 	var s1 := AudioStreamPlayer.new(); var g2 := AudioStreamGenerator.new(); g2.mix_rate = 22050; g2.buffer_length = 0.2
 	s1.stream = g2; s1.volume_db = -2.0; add_child(s1); s1.play(); sfx_pb = s1.get_stream_playback()
-	ev_player = AudioStreamPlayer.new(); ev_player.volume_db = 3.0; add_child(ev_player)
-	one_shot = AudioStreamPlayer.new(); one_shot.volume_db = 4.0; add_child(one_shot)
-	var d = DirAccess.open("res://assets/audio")
-	if d:
-		d.list_dir_begin()
-		var fn = d.get_next()
-		while fn != "":
-			var low = fn.to_lower()
-			if low.ends_with(".mp3") or low.ends_with(".ogg") or low.ends_with(".wav"):
-				var st = load("res://assets/audio/" + fn)
-				if st:
-					if "jack" in low or "6733" in low: jack_stream = st
-					elif "look" in low or "behind" in low: look_stream = st
-					elif "scream" in low: scream_stream = st
-					else:
-						if "loop" in st: st.loop = true
-						ghost_streams.append(st)
-			fn = d.get_next()
+	ev_player = AudioStreamPlayer.new(); ev_player.volume_db = 4.0; add_child(ev_player)
+	one_shot = AudioStreamPlayer.new(); one_shot.volume_db = 5.0; add_child(one_shot)
+	if "res://assets/audio/jack6733.mp3" != "" and ResourceLoader.exists("res://assets/audio/jack6733.mp3"): jack_stream = load("res://assets/audio/jack6733.mp3")
+	if "" != "" and ResourceLoader.exists(""): look_stream = load("")
+	if "res://assets/audio/gorilla-tag-gorilla-tag-ghost-scream.mp3" != "" and ResourceLoader.exists("res://assets/audio/gorilla-tag-gorilla-tag-ghost-scream.mp3"): scream_stream = load("res://assets/audio/gorilla-tag-gorilla-tag-ghost-scream.mp3")
+	for gp in ["res://assets/audio/gorilla-tag-ghost-ban.mp3", "res://assets/audio/scary-warn-gorilla-tag.mp3"]:
+		if ResourceLoader.exists(gp):
+			var st = load(gp)
+			if st:
+				if "loop" in st: st.loop = true
+				ghost_streams.append(st)
 
 func play_random_ghost(seed_idx := -1):
 	if ghost_streams.size() > 0:
@@ -47,10 +40,6 @@ func play_look_behind():
 
 func play_ghost_scream():
 	if scream_stream: one_shot.stream = scream_stream; one_shot.play()
-	elif sfx_pb:
-		for i in range(min(int(22050 * 0.6), sfx_pb.get_frames_available())):
-			var t = float(i) / 22050.0; var v = sign(sin(TAU * (950.0 + sin(t * 110.0) * 450.0) * t)) * 0.9
-			sfx_pb.push_frame(Vector2(v, v))
 
 func _process(d):
 	slap_cd = max(0.0, slap_cd - d)

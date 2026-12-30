@@ -173,6 +173,11 @@ func _process(d):
 				var nxt = mp.move_toward(cp, m["spd"] * d); m["node"].global_position = Vector3(nxt.x, 0.0, nxt.z)
 				if cp.distance_to(m["node"].global_position) > 0.1: m["node"].look_at(Vector3(cp.x, 0.0, cp.z), Vector3.UP); m["node"].rotate_y(PI)
 		if dist < 1.15 * m["sc"]: _trigger_crash(false, true)
+		if _is_host() and gn:
+			for pid in gn.peers.keys():
+				var b: Node3D = gn.peers[pid]["body"]
+				if mp.distance_to(Vector3(b.global_position.x, 0.0, b.global_position.z)) < 1.25 * m["sc"]:
+					gn._bcast({"t": "kill", "id": gn.my_id, "r": gn.room, "to": pid, "bn": 0})
 	if not active_event.is_empty():
 		active_event["timer"] -= d
 		var bn: Node3D = active_event["node"]; var bp = Vector3(bn.global_position.x, 0.0, bn.global_position.z)
@@ -181,6 +186,11 @@ func _process(d):
 		if cpb.distance_to(bn.global_position) > 0.1: bn.look_at(Vector3(cpb.x, 0.0, cpb.z), Vector3.UP); bn.rotate_y(PI)
 		if ev_lbl: ev_lbl.text = active_event["title"] + "\nTIME: " + str(int(ceil(active_event["timer"]))) + "s"
 		if bp.distance_to(t_pos) < 2.6: _trigger_crash(active_event["is_ban"], true)
+		if _is_host() and gn:
+			for pid in gn.peers.keys():
+				var b: Node3D = gn.peers[pid]["body"]
+				if bp.distance_to(Vector3(b.global_position.x, 0.0, b.global_position.z)) < 2.7:
+					gn._bcast({"t": "kill", "id": gn.my_id, "r": gn.room, "to": pid, "bn": 1 if active_event["is_ban"] else 0})
 		elif active_event["timer"] <= 0.0:
 			var wb = active_event["is_ban"]; bn.queue_free(); active_event.clear(); if afx: afx.stop_ghost()
 			if wb: _trigger_crash(true, true)

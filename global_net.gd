@@ -148,6 +148,20 @@ func _handle_pkt(d: Dictionary):
 	elif t == "die":
 		var afx = get_node_or_null("/root/AudioFX")
 		if afx: afx.play_jack_death()
+	elif t == "die":
+		var afx = get_node_or_null("/root/AudioFX")
+		if afx: afx.play_jack_death()
+	elif t == "sum":
+		var cm = get_node_or_null("/root/CaveMining")
+		var si = int(d.get("si", 0))
+		if cm and si >= 0 and si < cm.statues.size():
+			cm._spawn_event(cm.statues[si], int(d.get("gs", 0)))
+	elif t == "ai":
+		var cm = get_node_or_null("/root/CaveMining")
+		if cm: cm.apply_net_ai(d)
+	elif t == "kill" and d.get("to", "") == my_id:
+		var cm = get_node_or_null("/root/CaveMining")
+		if cm: cm._trigger_crash(d.get("bn", 0) == 1, true)
 	elif t == "p": _update_peer(d)
 	elif t == "s": _tracer(Vector3(d["o"][0], d["o"][1], d["o"][2]), Vector3(d["e"][0], d["e"][1], d["e"][2]))
 	elif t == "h" and d.get("to", "") == my_id and pvp_on: _damage_local(int(d.get("d", 25)))
@@ -161,8 +175,8 @@ func _send_vc():
 	if mic_cap == null or mic_cap.get_frames_available() < 512: return
 	var buf = mic_cap.get_buffer(512); var pcm = PackedByteArray(); pcm.resize(512); var loud = false
 	for i in range(512):
-		var v = clamp((buf[i].x + buf[i].y) * 0.5, -1.0, 1.0)
-		if abs(v) > 0.015: loud = true
+		var v = clamp((buf[i].x + buf[i].y) * 1.6, -1.0, 1.0)
+		if abs(v) > 0.005: loud = true
 		pcm[i] = int((v + 1.0) * 127.5)
 	if loud: _bcast({"t": "v", "id": my_id, "r": room, "b": Marshalls.raw_to_base64(pcm)})
 
@@ -207,7 +221,7 @@ func _update_peer(d: Dictionary):
 		var lh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new(); var rh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new()
 		var la = _arm_seg(col); var ra = _arm_seg(col); pass
 		var tag := Label3D.new(); tag.text = pid; tag.position = Vector3(0, 1.55, 0); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.pixel_size = 0.0025
-		var vp := AudioStreamPlayer3D.new(); var g := AudioStreamGenerator.new(); g.mix_rate = 16000; g.buffer_length = 0.3; vp.stream = g; vp.max_distance = 25.0
+		var vp := AudioStreamPlayer3D.new(); var g := AudioStreamGenerator.new(); g.mix_rate = AudioServer.get_mix_rate(); g.buffer_length = 0.3; vp.stream = g; vp.max_distance = 25.0
 		body.add_child(tag); body.add_child(vp); vp.play(); v_players[pid] = vp
 		root.add_child(body); root.add_child(lh); root.add_child(rh); root.add_child(la); root.add_child(ra); get_tree().current_scene.add_child(root)
 		peers[pid] = {"root": root, "body": body, "lh": lh, "rh": rh, "la": la, "ra": ra}

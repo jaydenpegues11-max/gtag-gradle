@@ -236,3 +236,7 @@ func _hide_hand_meshes():
 		var p = n.get_parent()
 		if p and ("hand" in p.name.to_lower() or "ctrl" in p.name.to_lower() or "controller" in p.name.to_lower()):
 			n.visible = false
+
+func _hide_old_rig():
+	for n in find_children("*", "MeshInstance3D", true, false):
+		n.visible = false
