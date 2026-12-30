@@ -1,4 +1,5 @@
 extends CharacterBody3D
+var speed_mult := 1.0
 # Gorilla-style VR player: arms, hands, pushing movement.
 # Use it on its own CharacterBody3D. It creates the camera and controllers itself.
 

@@ -8,7 +8,7 @@ var peers := {}; var v_players := {}; var last_seen := {}
 var hb_t := 0.0; var send_t := 0.0; var btn_cd := 0.0
 var hp := 100; var ammo := 12; var reloading := false; var rel_t := 0.0; var fire_cd := 0.0
 var gun_dmg := 25; var pvp_on := true
-var hud: Label3D; var gun: Node3D; var comp_lbl: Label3D
+var hud: Label3D; var fl_node: SpotLight3D; var fl_on := true; var gun: Node3D; var comp_lbl: Label3D
 var mic_cap: AudioEffectCapture; var joined_topic := ""; var mic_ok := false
 var keys := []
 
@@ -79,6 +79,8 @@ func _process(delta):
 	if s and cam and hud == null:
 		hud = Label3D.new(); hud.position = Vector3(0, -0.22, -0.75); hud.pixel_size = 0.0008; hud.modulate = Color(1.0, 0.2, 0.2); cam.add_child(hud)
 	if s and gun == null: gun = _gun_mesh(); s.add_child(gun)
+	if s and fl_node == null: fl_node = SpotLight3D.new(); fl_node.spot_range = 28.0; fl_node.spot_angle = 34.0; fl_node.light_energy = 4.5; s.add_child(fl_node)
+	if fl_node: fl_node.global_transform = _get_hand_xf("left"); fl_node.visible = fl_on
 	if s and comp_lbl == null: _build_computer(s)
 	var lp = _get_hand_xf("left").origin; var rp = _get_hand_xf("right").origin
 	if gun: gun.global_transform = _get_hand_xf("right")
@@ -103,7 +105,7 @@ func _process(delta):
 		comp_lbl.text = "=== ТЕРМИНАЛ_ГНИЛИ_0xDEAD ===\nROOM: " + room + "  |  PLAYERS: " + str(peers.size() + 1) + "\nPVP: " + ("ON" if pvp_on else "OFF") + "  |  КОД: ПОВРЕЖДЕН\nНАЖМИ КЛАВИШУ РУКОЙ ([PUBLIC] = ОБЩИЙ)"
 	var l_xr = XRServer.get_tracker("left_hand")
 	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
-		btn_cd = 0.6; _switch_room("PUBLIC" if room != "PUBLIC" else "MONKE1")
+		btn_cd = 0.5; fl_on = not fl_on
 	var r_xr = XRServer.get_tracker("right_hand")
 	if r_xr and gun:
 		if r_xr.get_input("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
