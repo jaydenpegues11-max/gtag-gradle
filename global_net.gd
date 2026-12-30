@@ -10,6 +10,7 @@ var hp := 100; var ammo := 12; var reloading := false; var rel_t := 0.0; var fir
 var gun_dmg := 25; var pvp_on := true
 var hud: Label3D; var gun: Node3D; var comp_lbl: Label3D
 var mic_cap: AudioEffectCapture; var joined_topic := ""; var mic_ok := false
+var keys := []
 
 func _ready():
 	randomize(); my_id = "M" + str(randi() % 900000 + 100000)
@@ -29,7 +30,7 @@ func _init_mic():
 
 func _gun_mesh() -> Node3D:
 	var g := Node3D.new(); var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.12, 0.14, 0.18)
-	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0, 0.95, 1); gm.emission_enabled = true; gm.emission = Color(0, 0.95, 1)
+	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(1, 0.1, 0.15); gm.emission_enabled = true; gm.emission = Color(1, 0.1, 0.15)
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.055, 0.065, 0.28); b.mesh = bm; b.position = Vector3(0, 0.02, -0.12); b.material_override = dm; g.add_child(b)
 	var tp := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(0.06, 0.07, 0.04); tp.mesh = tm; tp.position = Vector3(0, 0.02, -0.26); tp.material_override = gm; g.add_child(tp)
 	return g
@@ -41,13 +42,12 @@ func _get_hand_xf(side: String) -> Transform3D:
 	if tr and tr.get_pose("default"): return base * tr.get_pose("default").transform
 	var c = _cam(); return c.global_transform.translated(Vector3(0.25 if side == "right" else -0.25, -0.3, -0.25)) if c else Transform3D.IDENTITY
 
-var keys := []
 func _build_computer(s: Node):
 	var c := Node3D.new(); c.name = "ChromaComp"; c.position = Vector3(2.4, 0.0, -2.2); c.rotation_degrees = Vector3(0, -35, 0); s.add_child(c)
 	var sb := StaticBody3D.new(); sb.position = Vector3(0, 0.45, 0); var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.3, 0.9, 0.65); mi.mesh = bm
-	var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.1, 0.11, 0.15); mi.material_override = dm; sb.add_child(mi)
+	var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.08, 0.02, 0.03); mi.material_override = dm; sb.add_child(mi)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bm.size; cs.shape = bs; sb.add_child(cs); c.add_child(sb)
-	comp_lbl = Label3D.new(); comp_lbl.position = Vector3(0, 1.25, -0.15); comp_lbl.pixel_size = 0.0021; comp_lbl.modulate = Color(0.25, 1, 0.85); c.add_child(comp_lbl)
+	comp_lbl = Label3D.new(); comp_lbl.position = Vector3(0, 1.25, -0.15); comp_lbl.pixel_size = 0.0021; comp_lbl.modulate = Color(1.0, 0.15, 0.15); c.add_child(comp_lbl)
 	var rows = [["1","2","3","4","5","6","7","8","9","0"],["A","B","C","D","E","F","G","H","M","P"],["PUBLIC","MONKE1","CHROMA","DEL","PVP"]]
 	for r in range(3):
 		for i in range(rows[r].size()):
@@ -77,7 +77,7 @@ func _process(delta):
 	ws.poll(); btn_cd = max(0.0, btn_cd - delta); fire_cd = max(0.0, fire_cd - delta)
 	var s = get_tree().current_scene; var cam = _cam()
 	if s and cam and hud == null:
-		hud = Label3D.new(); hud.position = Vector3(0, -0.22, -0.75); hud.pixel_size = 0.0008; hud.modulate = Color(0.3, 1, 0.85); cam.add_child(hud)
+		hud = Label3D.new(); hud.position = Vector3(0, -0.22, -0.75); hud.pixel_size = 0.0008; hud.modulate = Color(1.0, 0.2, 0.2); cam.add_child(hud)
 	if s and gun == null: gun = _gun_mesh(); s.add_child(gun)
 	if s and comp_lbl == null: _build_computer(s)
 	var lp = _get_hand_xf("left").origin; var rp = _get_hand_xf("right").origin
@@ -96,12 +96,11 @@ func _process(delta):
 	if reloading:
 		rel_t -= delta
 		if rel_t <= 0.0: reloading = false; ammo = 12
-	var st = ws.get_ready_state(); var cm = get_node_or_null("/root/CaveMining")
-	var g_txt = str(cm.gold) + "G" if cm else "0G"
+	var st = ws.get_ready_state()
 	if hud:
-		hud.text = "HP: " + str(hp) + " | AMMO: " + ("RELOAD" if reloading else str(ammo)) | ОШИБКА: 0x00" + "\nROOM: " + room + " [" + ("ONLINE" if st == 1 else "CONN") + " | " + str(peers.size()+1) + "P] PVP:" + ("ON" if pvp_on else "OFF")
+		hud.text = "HP: " + str(hp) + " | AMMO: " + ("RELOAD" if reloading else str(ammo)) + " | ОШИБКА: 0x00\nROOM: " + room + " [" + ("ONLINE" if st == 1 else "CONN") + " | " + str(peers.size() + 1) + "P] PVP:" + ("ON" if pvp_on else "OFF")
 	if comp_lbl:
-		comp_lbl.text = "=== ТЕРМИНАЛ_ГНИЛИ_0xDEAD ===\nROOM: " + room + "  |  PLAYERS: " + str(peers.size() + 1) + "\nPVP: " + ("ON" if pvp_on else "OFF") + "  |  КОД: ПОВРЕЖДЕН" + "\nНАЖМИ КЛАВИШУ РУКОЙ ([PUBLIC] = ОБЩИЙ)"
+		comp_lbl.text = "=== ТЕРМИНАЛ_ГНИЛИ_0xDEAD ===\nROOM: " + room + "  |  PLAYERS: " + str(peers.size() + 1) + "\nPVP: " + ("ON" if pvp_on else "OFF") + "  |  КОД: ПОВРЕЖДЕН\nНАЖМИ КЛАВИШУ РУКОЙ ([PUBLIC] = ОБЩИЙ)"
 	var l_xr = XRServer.get_tracker("left_hand")
 	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
 		btn_cd = 0.6; _switch_room("PUBLIC" if room != "PUBLIC" else "MONKE1")
@@ -165,7 +164,7 @@ func _send_vc():
 func _shoot(rh: Node3D):
 	var o = rh.global_position + (-rh.global_transform.basis.z * 0.28); var dir = -rh.global_transform.basis.z.normalized()
 	var cm = get_node_or_null("/root/CaveMining")
-	var bd = cm.hit_enemy(o, dir, gun_dmg) if cm else 35.0
+	var bd = cm.hit_enemy(o, dir, gun_dmg) if cm else 40.0
 	var ep = o + dir * bd; var hid = ""
 	if pvp_on:
 		for pid in peers.keys():
@@ -178,7 +177,7 @@ func _shoot(rh: Node3D):
 func _tracer(a: Vector3, b: Vector3):
 	var s = get_tree().current_scene; if s == null: return
 	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.022, 0.022, max(0.05, a.distance_to(b))); mi.mesh = bm
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.9, 0.1); m.emission_enabled = true; m.emission = Color(1, 0.75, 0)
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.1, 0.1); m.emission_enabled = true; m.emission = Color(1, 0.05, 0.05)
 	mi.material_override = m; s.add_child(mi); mi.global_position = a.lerp(b, 0.5); mi.look_at(b, Vector3.UP)
 	get_tree().create_timer(0.12).timeout.connect(mi.queue_free)
 
@@ -199,10 +198,10 @@ func _update_peer(d: Dictionary):
 	var pid: String = d["id"]; last_seen[pid] = Time.get_ticks_msec() / 1000.0
 	if not peers.has(pid):
 		var w = get_tree().current_scene.find_child("World", true, false); var col = Color.html(d.get("c", "00ffff"))
-		var root := Node3D.new(); var body = w.monkey(Vector3.ZERO, col) if (w and w.has_method("monkey")) else Node3D.new()
+		var root := Node3D.new(); var body = w.monkey(Vector3.ZERO, col, 0) if (w and w.has_method("monkey")) else Node3D.new()
 		var lh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new(); var rh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new()
 		var la = _arm_seg(col); var ra = _arm_seg(col); rh.add_child(_gun_mesh())
-		var tag := Label3D.new(); tag.text = pid; tag.position = Vector3(0, 1.45, 0); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.pixel_size = 0.0025
+		var tag := Label3D.new(); tag.text = pid; tag.position = Vector3(0, 1.55, 0); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.pixel_size = 0.0025
 		var vp := AudioStreamPlayer3D.new(); var g := AudioStreamGenerator.new(); g.mix_rate = 16000; g.buffer_length = 0.3; vp.stream = g; vp.max_distance = 25.0
 		body.add_child(tag); body.add_child(vp); vp.play(); v_players[pid] = vp
 		root.add_child(body); root.add_child(lh); root.add_child(rh); root.add_child(la); root.add_child(ra); get_tree().current_scene.add_child(root)
