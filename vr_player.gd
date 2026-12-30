@@ -230,3 +230,9 @@ func _climb_fix():
 	for p in ["left_touching","right_touching","l_touch","r_touch","left_grounded","right_grounded"]:
 		if get(p) == true and velocity.y < 0.0:
 			velocity.y *= 0.12; velocity.x *= 0.85; velocity.z *= 0.85; break
+
+func _hide_hand_meshes():
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var p = n.get_parent()
+		if p and ("hand" in p.name.to_lower() or "ctrl" in p.name.to_lower() or "controller" in p.name.to_lower()):
+			n.visible = false

@@ -17,7 +17,7 @@ func _ready():
 	var cols = [Color(0,0.95,1), Color(1,0.2,0.75), Color(0.25,1,0.3), Color(1,0.85,0.1), Color(0.7,0.3,1)]
 	my_color = cols[randi() % cols.size()]
 	ws.connect_to_url("wss://" + SB_ID + ".supabase.co/realtime/v1/websocket?apikey=" + SB_KEY + "&vsn=1.0.0")
-	OS.request_permissions()
+	get_tree().create_timer(0.6).timeout.connect(func(): OS.request_permissions())
 	get_tree().on_request_permissions_result.connect(func(_p, ok): if ok: _init_mic())
 	if OS.get_granted_permissions().has("android.permission.RECORD_AUDIO") or OS.get_name() != "Android": _init_mic()
 
@@ -78,12 +78,12 @@ func _process(delta):
 	var s = get_tree().current_scene; var cam = _cam()
 	if s and cam and hud == null:
 		hud = Label3D.new(); hud.position = Vector3(0, -0.22, -0.75); hud.pixel_size = 0.0008; hud.modulate = Color(1.0, 0.2, 0.2); cam.add_child(hud)
-	if s and gun == null: gun = _gun_mesh(); s.add_child(gun)
+	pass
 	if s and fl_node == null: fl_node = SpotLight3D.new(); fl_node.spot_range = 28.0; fl_node.spot_angle = 34.0; fl_node.light_energy = 4.5; s.add_child(fl_node)
 	if fl_node: fl_node.global_transform = _get_hand_xf("left"); fl_node.visible = fl_on
 	if s and comp_lbl == null: _build_computer(s)
 	var lp = _get_hand_xf("left").origin; var rp = _get_hand_xf("right").origin
-	if gun: gun.global_transform = _get_hand_xf("right")
+	pass
 	if btn_cd <= 0.0:
 		for item in keys:
 			var kp = item["node"].global_position
@@ -107,7 +107,7 @@ func _process(delta):
 	if l_xr and l_xr.get_input("ax_button") and btn_cd <= 0.0:
 		btn_cd = 0.5; fl_on = not fl_on
 	var r_xr = XRServer.get_tracker("right_hand")
-	if r_xr and gun:
+	if false:
 		if r_xr.get_input("ax_button") and not reloading and ammo < 12: reloading = true; rel_t = 1.2
 		var trig = r_xr.get_input("trigger")
 		if typeof(trig) == TYPE_FLOAT and trig > 0.65 and fire_cd <= 0.0 and not reloading:
@@ -145,6 +145,9 @@ func _handle_pkt(d: Dictionary):
 	if t == "bye":
 		if peers.has(pid): peers[pid]["root"].queue_free(); peers.erase(pid)
 		v_players.erase(pid); last_seen.erase(pid)
+	elif t == "die":
+		var afx = get_node_or_null("/root/AudioFX")
+		if afx: afx.play_jack_death()
 	elif t == "p": _update_peer(d)
 	elif t == "s": _tracer(Vector3(d["o"][0], d["o"][1], d["o"][2]), Vector3(d["e"][0], d["e"][1], d["e"][2]))
 	elif t == "h" and d.get("to", "") == my_id and pvp_on: _damage_local(int(d.get("d", 25)))
@@ -202,7 +205,7 @@ func _update_peer(d: Dictionary):
 		var w = get_tree().current_scene.find_child("World", true, false); var col = Color.html(d.get("c", "00ffff"))
 		var root := Node3D.new(); var body = w.monkey(Vector3.ZERO, col, 0) if (w and w.has_method("monkey")) else Node3D.new()
 		var lh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new(); var rh = w.hand(col) if (w and w.has_method("hand")) else Node3D.new()
-		var la = _arm_seg(col); var ra = _arm_seg(col); rh.add_child(_gun_mesh())
+		var la = _arm_seg(col); var ra = _arm_seg(col); pass
 		var tag := Label3D.new(); tag.text = pid; tag.position = Vector3(0, 1.55, 0); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.pixel_size = 0.0025
 		var vp := AudioStreamPlayer3D.new(); var g := AudioStreamGenerator.new(); g.mix_rate = 16000; g.buffer_length = 0.3; vp.stream = g; vp.max_distance = 25.0
 		body.add_child(tag); body.add_child(vp); vp.play(); v_players[pid] = vp
